@@ -12,6 +12,7 @@ type Prompter struct {
 	question string
 }
 
+// fmt.Scan() Alternative
 func Prompt(question string) Prompter {
 	return Prompter{question: question}
 }
@@ -36,7 +37,7 @@ func (p Prompter) AsInt() int {
 		if err == nil {
 			return num
 		}
-		fmt.Println("  -> [Error] Please enter a valid whole number.")
+		fmt.Println("  -> [Error] Please enter a valid integers.")
 	}
 }
 
@@ -49,5 +50,17 @@ func (p Prompter) AsFloat() float64 {
 			return num
 		}
 		fmt.Println("  -> [Error] Please enter a valid decimal number.")
+	}
+}
+
+// Just like int, but only positive numbers.
+func (p Prompter) AsUint() uint {
+	for {
+		raw := p.askRaw()
+		num, err := strconv.ParseUint(raw, 10, 32)
+		if err == nil {
+			return uint(num)
+		}
+		fmt.Println("  -> [Error] Please enter a valid positif integers.")
 	}
 }
