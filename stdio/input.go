@@ -3,6 +3,7 @@ package stdio
 import (
 	"bufio"
 	"fmt"
+	"io"
 	"os"
 	"strconv"
 	"strings"
@@ -24,22 +25,27 @@ func Prompt(question string, size ...uint) Prompter {
 	return p
 }
 
-func (p Prompter) askRaw() string {
+func (p Prompter) askRaw() (string, error) {
 	fmt.Printf("%s", p.question)
 	reader := bufio.NewReader(os.Stdin)
-	answer, _ := reader.ReadString('\n')
-	return strings.TrimSpace(answer)
+	answer, err := reader.ReadString('\n')
+
+	trimmed := strings.TrimSpace(answer)
+	if err != nil {
+		if err == io.EOF && len(trimmed) > 0 {
+			return trimmed, nil
+		}
+		return trimmed, err
+	}
+	return trimmed, nil
 }
 
 func (p Prompter) askRune() string {
-	targetSize := 1
-	if p.size != nil {
-		if *p.size == 0 {
-			return ""
-		}
-		targetSize = int(*p.size)
+	if p.size == nil || *p.size == 0 {
+		return ""
 	}
 
+	targetSize := int(*p.size)
 	fmt.Printf("%s", p.question)
 
 	reader := bufio.NewReader(os.Stdin)
@@ -62,13 +68,17 @@ func (p Prompter) askRune() string {
 
 // AsString executes the prompt and returns a plain string.
 func (p Prompter) AsString() string {
-	return p.askRaw()
+	res, _ := p.askRaw()
+	return res
 }
 
 // AsInt executes the prompt, loops if the user types letters, and returns an int.
 func (p Prompter) AsInt() int {
 	for {
-		raw := p.askRaw()
+		raw, errRead := p.askRaw()
+		if errRead != nil && raw == "" {
+			return 0
+		}
 		num, err := strconv.Atoi(raw)
 		if err == nil {
 			return num
@@ -80,7 +90,10 @@ func (p Prompter) AsInt() int {
 // AsFloat executes the prompt, loops if invalid, and returns a float64.
 func (p Prompter) AsFloat() float64 {
 	for {
-		raw := p.askRaw()
+		raw, errRead := p.askRaw()
+		if errRead != nil && raw == "" {
+			return 0
+		}
 		num, err := strconv.ParseFloat(raw, 64)
 		if err == nil {
 			return num
@@ -92,7 +105,10 @@ func (p Prompter) AsFloat() float64 {
 // Just like AsInt, but only positive numbers.
 func (p Prompter) AsUint() uint {
 	for {
-		raw := p.askRaw()
+		raw, errRead := p.askRaw()
+		if errRead != nil && raw == "" {
+			return 0
+		}
 		num, err := strconv.ParseUint(raw, 10, 32)
 		if err == nil {
 			return uint(num)
@@ -101,7 +117,26 @@ func (p Prompter) AsUint() uint {
 	}
 }
 
-// AsRune return character as a string, set how many character do you want stdio.Prompt(message, size).asRune()
+// AsRune return character as a string, set how many character do you want by stdio.Prompt(message, size).asRune()
 func (p Prompter) AsRune() string {
 	return p.askRune()
+}
+
+func (p Prompter) AsConfirm(yes string, no string) bool {
+	confirm := false
+	for {
+		answer, errRead := p.askRaw()
+		if errRead != nil && answer == "" {
+			return false
+		}
+		if strings.EqualFold(answer, yes) {
+			confirm = true
+			break
+		} else if strings.EqualFold(answer, no) {
+			break
+		} else {
+			fmt.Println("  -> [Error] Please enter a valid answer.")
+		}
+	}
+	return confirm
 }
