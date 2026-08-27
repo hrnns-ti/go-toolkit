@@ -1,3 +1,3 @@
-module github.com/hrnns-ti/go-toolkit
+module github.com/hrnnsx/go-toolkit
 
 go 1.25.5
