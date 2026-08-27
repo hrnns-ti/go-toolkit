@@ -122,6 +122,7 @@ func (p Prompter) AsRune() string {
 	return p.askRune()
 }
 
+// AsConfirm return boolean, yes parameter will return true, no will return false.
 func (p Prompter) AsConfirm(yes string, no string) bool {
 	confirm := false
 	for {
